@@ -1,5 +1,61 @@
 # Changelog
 
+## Unreleased
+
+Pre-application gap closure for Apple DriverKit entitlement request.
+
+### Bundle identifiers
+
+- App, daemon, and DriverKit extension renamed to a real reverse-DNS
+  domain ahead of registering App IDs at developer.apple.com:
+  - `local.triton2mac.app` → `com.samto6.Triton2Mac`
+  - `local.triton2mac.daemon` → `com.samto6.Triton2Mac.daemon`
+  - `local.triton2mac.driver` → `com.samto6.Triton2Mac.driver`
+- Daemon's `userclient-access` entitlement, dext's internal bundle-ID
+  gate, dext IIG framework name, daemon IOService match, and the Swift
+  installer's `OSSystemExtensionRequest` identifier all updated to the
+  new dext bundle ID.
+- The Swift dext path lookup retains `local.triton2mac.driver.dext` and
+  `VirtualTritonDriver.dext` as fallbacks for in-place upgrades.
+- `TRITON2MAC_{APP,DAEMON,DRIVER}_BUNDLE_ID` now fail fast when changed:
+  this release path intentionally supports only the fixed `com.samto6`
+  identifiers until the plists and runtime DriverKit gates are templated
+  together.
+
+### Entitlements
+
+- Strict and local-development dext entitlement files use the HID-family
+  DriverKit set: `com.apple.developer.driverkit`,
+  `com.apple.developer.driverkit.family.hid.device`,
+  `com.apple.developer.driverkit.family.hid.virtual.device`, and
+  `com.apple.developer.driverkit.transport.hid`. The dext matches
+  `IOUserResources` and publishes a virtual `IOUserHIDDevice`; the helper
+  daemon talks to the physical Steam Controller through `IOHIDManager`.
+
+### Build pipeline
+
+- Hardened Runtime is explicitly enabled on the host app, helper daemon, and
+  DriverKit extension. `codesign` invocations in `build_all.sh` and
+  `build_gui.sh` pass `-o runtime`. Required for notarization.
+- New `DISTRIBUTION_SIGN_IDENTITY` env var on `build_all.sh` opts into
+  Developer ID signing only when the app, daemon, and dext distribution
+  provisioning profile specifiers are also supplied. It refuses to coexist
+  with `TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS=1`.
+- `build_all.sh` preserves the Xcode/profile-backed app entitlements when
+  re-signing the outer app after embedding the dext.
+- `tools/verify_distribution.sh` now parses signed entitlements and embedded
+  provisioning profiles structurally. It checks hardened runtime, secure
+  timestamps, absence of `get-task-allow`, absence of
+  `allow-any-userclient-access`, the HID-family entitlement set on the dext
+  (`driverkit`, `family.hid.device`, `family.hid.virtual.device`,
+  `transport.hid`), daemon-to-dext `userclient-access`, profile application
+  identifiers, Developer ID Application authority, bundle IDs, and strict
+  codesign verification.
+- New `tools/package_dmg.sh` creates and signs a DMG for direct distribution;
+  new `tools/notarize_release.sh` runs the full notarization pipeline —
+  submitting a zipped `.app` to `notarytool`, stapling the app, packaging the
+  DMG around the stapled app, then submitting and stapling the DMG.
+
 ## v1.0.0 - 2026-05-18
 
 First public source-build release. This version lets a Steam Controller

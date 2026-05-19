@@ -36,6 +36,7 @@ jobs:
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
       TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET: "22.0"
+      TRITON2MAC_DRIVER_BUNDLE_ID: "com.samto6.Triton2Mac.driver"
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -70,17 +71,17 @@ jobs:
             --def VirtualTritonDriver/VirtualTritonDriver.iig \
             --header build/generated/VirtualTritonDriver.h \
             --impl build/generated/VirtualTritonDriver.iig.cpp \
-            --framework-name local.triton2mac.driver \
+            --framework-name "$TRITON2MAC_DRIVER_BUNDLE_ID" \
             --deployment-target "$TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET" \
             -- -x c++ -std=c++17 -D__IIG=1 -isysroot "$DRIVERKIT_SDK"
           test -f build/generated/VirtualTritonDriver.iig.cpp
-          mkdir -p build/generated/local.triton2mac.driver
+          mkdir -p "build/generated/$TRITON2MAC_DRIVER_BUNDLE_ID"
           for h in VirtualTritonDriver VirtualTritonDualSenseDevice VirtualTritonUserClient; do
-            cp build/generated/VirtualTritonDriver.h "build/generated/local.triton2mac.driver/$h.h"
+            cp build/generated/VirtualTritonDriver.h "build/generated/$TRITON2MAC_DRIVER_BUNDLE_ID/$h.h"
           done
 
       - name: Configure Xcode project
-        run: cmake -S . -B build/ci-xcode -G Xcode -DDRIVER_CF_BUNDLE_VERSION=1 -DTRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET="$TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET"
+        run: cmake -S . -B build/ci-xcode -G Xcode -DDRIVER_CF_BUNDLE_VERSION=1 -DTRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET="$TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET" -DTRITON2MAC_DRIVER_BUNDLE_ID="$TRITON2MAC_DRIVER_BUNDLE_ID"
 
       - name: Build DriverKit extension
         run: |

@@ -14,8 +14,8 @@ static BOOL servicePropertyEquals(io_service_t service, CFStringRef key, CFStrin
 
 static BOOL isVirtualTritonService(io_service_t service) {
     return servicePropertyEquals(service, CFSTR("IOUserClass"), CFSTR("VirtualTritonDriver")) &&
-           servicePropertyEquals(service, CFSTR("CFBundleIdentifier"), CFSTR("local.triton2mac.driver")) &&
-           servicePropertyEquals(service, CFSTR("IOUserServerName"), CFSTR("local.triton2mac.driver"));
+           servicePropertyEquals(service, CFSTR("CFBundleIdentifier"), CFSTR("com.samto6.Triton2Mac.driver")) &&
+           servicePropertyEquals(service, CFSTR("IOUserServerName"), CFSTR("com.samto6.Triton2Mac.driver"));
 }
 
 static mach_port_t ioKitMainPortDefault(void) {

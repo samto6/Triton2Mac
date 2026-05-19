@@ -13,7 +13,7 @@ class TelemetryStore: ObservableObject {
     @Published private(set) var telemetryLineCount: Int = 0
 
     // Ring buffer so memory stays bounded without publishing on every append.
-    private let queue = DispatchQueue(label: "local.triton2mac.telemetry")
+    private let queue = DispatchQueue(label: "com.samto6.Triton2Mac.telemetry")
     private var pendingLines: [String] = []
     private var flushScheduled = false
     private let maxStoredLines = 600

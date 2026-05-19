@@ -49,8 +49,8 @@ cmake --build build/ci-daemon --target triton2mac --config Release --parallel 3
 For release-facing changes, also run a signed app build. The default path
 signs the helper with `com.apple.developer.driverkit.userclient-access`,
 which requires Apple approval for your team and the
-`local.triton2mac.daemon` bundle ID. Most contributors do not have that
-approval and will hit `Entitlement com.apple.developer.driverkit.userclient-access requires approval from Apple` at the daemon target; use the broad-access
+`com.samto6.Triton2Mac.daemon` bundle ID. Most contributors do not have
+that approval and will hit `Entitlement com.apple.developer.driverkit.userclient-access requires approval from Apple` at the daemon target; use the broad-access
 path instead:
 
 ```bash
@@ -67,7 +67,7 @@ CONFIGURATION=Release ./build_all.sh
 Before tagging a source release, inspect the built entitlements:
 
 ```bash
-codesign -d --entitlements - build/Triton2Mac.app/Contents/Library/SystemExtensions/local.triton2mac.driver.dext
+codesign -d --entitlements - build/Triton2Mac.app/Contents/Library/SystemExtensions/com.samto6.Triton2Mac.driver.dext
 codesign -d --entitlements - build/Triton2Mac.app/Contents/Helpers/Triton2MacDaemon.app
 ```
 

@@ -2,7 +2,8 @@
 set -u
 
 APP_PATH="${1:-/Applications/Triton2Mac.app}"
-DEXT_ID="local.triton2mac.driver"
+DEXT_ID="${TRITON2MAC_DRIVER_BUNDLE_ID:-com.samto6.Triton2Mac.driver}"
+DAEMON_ID="${TRITON2MAC_DAEMON_BUNDLE_ID:-com.samto6.Triton2Mac.daemon}"
 DEXT_PATH="$APP_PATH/Contents/Library/SystemExtensions/$DEXT_ID.dext"
 HELPER_APP="$APP_PATH/Contents/Helpers/Triton2MacDaemon.app"
 DAEMON="$HELPER_APP/Contents/MacOS/triton2mac"
@@ -110,7 +111,7 @@ section "System Extension State"
 systemextensionsctl list 2>&1 | tee "$SYSTEM_EXTENSIONS_LIST" | grep -E "$DEXT_ID|com.apple.system_extension.driver_extension|enabled[[:space:]]+active" || true
 
 section "Running Processes"
-pgrep -fl 'Triton2Mac|triton2mac|local.triton2mac.driver' 2>&1 | tee "$RUNNING_PROCESSES" || true
+pgrep -fl "Triton2Mac|triton2mac|$DEXT_ID" 2>&1 | tee "$RUNNING_PROCESSES" || true
 
 section "IORegistry Dext Service"
 ioreg -r -c VirtualTritonDriver -l 2>&1 | sed -n '1,120p' || true
@@ -144,7 +145,7 @@ fi
 
 section "Recent AMFI / taskgated Logs"
 log show --style compact --last 3m \
-    --predicate 'process == "amfid" OR process == "taskgated-helper" OR eventMessage CONTAINS[c] "triton2mac" OR eventMessage CONTAINS[c] "local.triton2mac.daemon" OR eventMessage CONTAINS[c] "No matching profile" OR eventMessage CONTAINS[c] "restricted entitlements"' \
+    --predicate "process == 'amfid' OR process == 'taskgated-helper' OR eventMessage CONTAINS[c] 'triton2mac' OR eventMessage CONTAINS[c] '$DAEMON_ID' OR eventMessage CONTAINS[c] 'No matching profile' OR eventMessage CONTAINS[c] 'restricted entitlements'" \
     2>/dev/null | tail -n 160 > "$AMFI_LOG"
 print_file "$AMFI_LOG"
 

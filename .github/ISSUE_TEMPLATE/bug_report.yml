@@ -42,7 +42,7 @@ body:
     id: extension_status
     attributes:
       label: System extension status
-      placeholder: "Example: local.triton2mac.driver is [activated enabled]"
+      placeholder: "Example: com.samto6.Triton2Mac.driver is [activated enabled]"
     validations:
       required: false
   - type: textarea

@@ -4,7 +4,7 @@
 <dict>
     <key>com.apple.developer.driverkit.userclient-access</key>
     <array>
-        <string>local.triton2mac.driver</string>
+        <string>com.samto6.Triton2Mac.driver</string>
     </array>
 </dict>
 </plist>

@@ -760,7 +760,7 @@ static void releaseHIDDevices(VirtualTritonUserClient * self) {
 
 #if TRITON2MAC_REQUIRE_DRIVERKIT_USERCLIENT_ACCESS
 static constexpr const char * kTritonDriverBundleIdentifier =
-    "local.triton2mac.driver";
+    "com.samto6.Triton2Mac.driver";
 static constexpr const char * kDriverKitUserClientAccessEntitlement =
     "com.apple.developer.driverkit.userclient-access";
 

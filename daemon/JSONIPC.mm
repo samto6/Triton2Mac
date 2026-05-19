@@ -125,7 +125,7 @@ void JSONIPC_init(NSString *daemonJsonPath, NSString *controlJsonPath) {
         return;
     }
 
-    gIPCQueue = dispatch_queue_create("local.triton2mac.ipc", DISPATCH_QUEUE_SERIAL);
+    gIPCQueue = dispatch_queue_create("com.samto6.Triton2Mac.ipc", DISPATCH_QUEUE_SERIAL);
 
     NSString *parentDir = [daemonJsonPath stringByDeletingLastPathComponent];
     NSDictionary *dirAttributes = @{ NSFilePosixPermissions: @(0700) };

@@ -7,7 +7,7 @@
     <key>CFBundleExecutable</key>
     <string>Triton2Mac</string>
     <key>CFBundleIdentifier</key>
-    <string>local.triton2mac.app</string>
+    <string>com.samto6.Triton2Mac</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleName</key>

@@ -44,8 +44,56 @@ if(NOT DEFINED DRIVER_CF_BUNDLE_VERSION)
     set(DRIVER_CF_BUNDLE_VERSION "1")
 endif()
 
+set(TRITON2MAC_SUPPORTED_APP_BUNDLE_ID "com.samto6.Triton2Mac")
+set(TRITON2MAC_SUPPORTED_DAEMON_BUNDLE_ID "com.samto6.Triton2Mac.daemon")
+set(TRITON2MAC_SUPPORTED_DRIVER_BUNDLE_ID "com.samto6.Triton2Mac.driver")
+
+# Bundle identifiers. These are intentionally fixed until the hard-coded
+# runtime gates and Info.plists are templated as one larger refactor.
+set(TRITON2MAC_APP_BUNDLE_ID "${TRITON2MAC_SUPPORTED_APP_BUNDLE_ID}"
+    CACHE STRING "Host app bundle identifier")
+set(TRITON2MAC_DAEMON_BUNDLE_ID "${TRITON2MAC_SUPPORTED_DAEMON_BUNDLE_ID}"
+    CACHE STRING "Helper daemon bundle identifier")
+set(TRITON2MAC_DRIVER_BUNDLE_ID "${TRITON2MAC_SUPPORTED_DRIVER_BUNDLE_ID}"
+    CACHE STRING "DriverKit system extension bundle identifier")
+
+if(NOT TRITON2MAC_APP_BUNDLE_ID STREQUAL TRITON2MAC_SUPPORTED_APP_BUNDLE_ID
+   OR NOT TRITON2MAC_DAEMON_BUNDLE_ID STREQUAL TRITON2MAC_SUPPORTED_DAEMON_BUNDLE_ID
+   OR NOT TRITON2MAC_DRIVER_BUNDLE_ID STREQUAL TRITON2MAC_SUPPORTED_DRIVER_BUNDLE_ID)
+    message(FATAL_ERROR
+        "Custom TRITON2MAC_*_BUNDLE_ID values are not supported yet. "
+        "The Info.plists and runtime DriverKit gates still contain fixed "
+        "com.samto6.Triton2Mac identifiers.")
+endif()
+
 set(TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET "22.0" CACHE STRING
     "Minimum DriverKit deployment target for the VirtualTritonDriver dext")
+
+option(TRITON2MAC_DISTRIBUTION_SIGNING
+    "Use manual Developer ID signing with explicit distribution profiles"
+    OFF)
+set(TRITON2MAC_DISTRIBUTION_CODE_SIGN_IDENTITY ""
+    CACHE STRING "Developer ID Application identity for distribution signing")
+set(TRITON2MAC_APP_PROFILE_SPECIFIER ""
+    CACHE STRING "Developer ID provisioning profile for the host app")
+set(TRITON2MAC_DAEMON_PROFILE_SPECIFIER ""
+    CACHE STRING "Developer ID provisioning profile for the helper daemon")
+set(TRITON2MAC_DRIVER_PROFILE_SPECIFIER ""
+    CACHE STRING "DriverKit distribution provisioning profile for the dext")
+
+if(TRITON2MAC_DISTRIBUTION_SIGNING)
+    foreach(required_var IN ITEMS
+            TRITON2MAC_DISTRIBUTION_CODE_SIGN_IDENTITY
+            TRITON2MAC_APP_PROFILE_SPECIFIER
+            TRITON2MAC_DAEMON_PROFILE_SPECIFIER
+            TRITON2MAC_DRIVER_PROFILE_SPECIFIER)
+        if("${${required_var}}" STREQUAL "")
+            message(FATAL_ERROR
+                "${required_var} is required when "
+                "TRITON2MAC_DISTRIBUTION_SIGNING=ON")
+        endif()
+    endforeach()
+endif()
 
 if(NOT DEFINED TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS AND DEFINED ENV{TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS})
     set(TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS "$ENV{TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS}" CACHE BOOL
@@ -54,6 +102,12 @@ endif()
 option(TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS
     "Use broad local-development DriverKit user-client access"
     OFF)
+
+if(TRITON2MAC_DISTRIBUTION_SIGNING AND TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS)
+    message(FATAL_ERROR
+        "TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS is not allowed with "
+        "TRITON2MAC_DISTRIBUTION_SIGNING=ON")
+endif()
 
 if(TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS)
     set(TRITON2MAC_REQUIRE_DRIVERKIT_USERCLIENT_ACCESS OFF)
@@ -121,12 +175,12 @@ if(CMAKE_GENERATOR STREQUAL "Xcode")
         # in App bundle". Setting PRODUCT_NAME here keeps Xcode in sync
         # with the bundle ID without us having to rename the bundle post-
         # build.
-        XCODE_ATTRIBUTE_PRODUCT_NAME "local.triton2mac.driver"
+        XCODE_ATTRIBUTE_PRODUCT_NAME "${TRITON2MAC_DRIVER_BUNDLE_ID}"
         # CMake's add_library(MODULE) defaults the output filename to
         # "libNAME.so" on Apple platforms. That decoration leaks into the
-        # binary name inside the dext bundle even when PRODUCT_NAME is
-        # set, so the binary ends up as "liblocal.triton2mac.driver.so"
-        # which doesn't match CFBundleExecutable / sysextd's expectations.
+        # binary name inside the dext bundle even when PRODUCT_NAME is set,
+        # producing "lib$(PRODUCT_NAME).so" which doesn't match
+        # CFBundleExecutable / sysextd's expectations.
         # Empty PREFIX and SUFFIX disable the decoration so the binary
         # filename comes purely from PRODUCT_NAME.
         PREFIX ""
@@ -145,7 +199,7 @@ if(CMAKE_GENERATOR STREQUAL "Xcode")
         # match exactly — and the .dext bundle filename in build_driver.sh
         # / build_all.sh must match this too (sysextd matches against the
         # filename, not the Info.plist).
-        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "local.triton2mac.driver"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${TRITON2MAC_DRIVER_BUNDLE_ID}"
         XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${TRITON2MAC_DRIVER_ENTITLEMENTS}"
         XCODE_ATTRIBUTE_WRAPPER_EXTENSION "dext"
         XCODE_ATTRIBUTE_MACH_O_TYPE "mh_execute"
@@ -163,9 +217,18 @@ if(CMAKE_GENERATOR STREQUAL "Xcode")
         # (CFBundleSupportedPlatforms, DTPlatformName, OSMinimumDriverKitVersion, etc.).
         XCODE_ATTRIBUTE_GENERATE_INFOPLIST_FILE "NO"
         XCODE_ATTRIBUTE_INFOPLIST_FILE "${CMAKE_CURRENT_SOURCE_DIR}/VirtualTritonDriver/Info.plist"
+        XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME "YES"
         XCODE_ATTRIBUTE_MARKETING_VERSION "1.0.0"
         XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${DRIVER_CF_BUNDLE_VERSION}"
     )
+    if(TRITON2MAC_DISTRIBUTION_SIGNING)
+        set_target_properties(VirtualTritonDriver PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${TRITON2MAC_DISTRIBUTION_CODE_SIGN_IDENTITY}"
+            XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${TRITON2MAC_DRIVER_PROFILE_SPECIFIER}"
+            XCODE_ATTRIBUTE_OTHER_CODE_SIGN_FLAGS "--timestamp"
+        )
+    endif()
 endif()
 
 # ----------------------------------------------------
@@ -246,15 +309,24 @@ if(CMAKE_GENERATOR STREQUAL "Xcode")
     set_target_properties(Triton2MacDaemon PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/daemon/Triton2MacDaemon-Info.plist"
         XCODE_ATTRIBUTE_GENERATE_INFOPLIST_FILE "NO"
-        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "local.triton2mac.daemon"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${TRITON2MAC_DAEMON_BUNDLE_ID}"
         XCODE_ATTRIBUTE_PRODUCT_NAME "Triton2MacDaemon"
         XCODE_ATTRIBUTE_EXECUTABLE_NAME "triton2mac"
         XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic"
         XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${DEVELOPMENT_TEAM}"
+        XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME "YES"
         XCODE_ATTRIBUTE_MARKETING_VERSION "1.0.0"
         XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${DRIVER_CF_BUNDLE_VERSION}"
         XCODE_ATTRIBUTE_MACOSX_DEPLOYMENT_TARGET "13.0"
     )
+    if(TRITON2MAC_DISTRIBUTION_SIGNING)
+        set_target_properties(Triton2MacDaemon PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${TRITON2MAC_DISTRIBUTION_CODE_SIGN_IDENTITY}"
+            XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${TRITON2MAC_DAEMON_PROFILE_SPECIFIER}"
+            XCODE_ATTRIBUTE_OTHER_CODE_SIGN_FLAGS "--timestamp"
+        )
+    endif()
     if(TRITON2MAC_REQUIRE_DRIVERKIT_USERCLIENT_ACCESS)
         set_target_properties(Triton2MacDaemon PROPERTIES
             XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/daemon/Triton2MacDaemon.driverkit-userclient.entitlements"
@@ -283,18 +355,27 @@ if(CMAKE_GENERATOR STREQUAL "Xcode")
     set_target_properties(Triton2Mac PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST "${CMAKE_CURRENT_SOURCE_DIR}/Triton2MacApp/Info.plist"
         XCODE_ATTRIBUTE_GENERATE_INFOPLIST_FILE "NO"
-        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "local.triton2mac.app"
+        XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${TRITON2MAC_APP_BUNDLE_ID}"
         XCODE_ATTRIBUTE_PRODUCT_NAME "Triton2Mac"
         XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic"
         # See the matching note on the VirtualTritonDriver target above.
         XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${DEVELOPMENT_TEAM}"
         XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_CURRENT_SOURCE_DIR}/Triton2MacApp/Triton2Mac.entitlements"
+        XCODE_ATTRIBUTE_ENABLE_HARDENED_RUNTIME "YES"
         XCODE_ATTRIBUTE_SWIFT_VERSION "5.0"
         XCODE_ATTRIBUTE_MACOSX_DEPLOYMENT_TARGET "13.0"
         XCODE_ATTRIBUTE_SWIFT_OPTIMIZATION_LEVEL "-O"
         XCODE_ATTRIBUTE_MARKETING_VERSION "1.0.0"
         XCODE_ATTRIBUTE_CURRENT_PROJECT_VERSION "${DRIVER_CF_BUNDLE_VERSION}"
     )
+    if(TRITON2MAC_DISTRIBUTION_SIGNING)
+        set_target_properties(Triton2Mac PROPERTIES
+            XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Manual"
+            XCODE_ATTRIBUTE_CODE_SIGN_IDENTITY "${TRITON2MAC_DISTRIBUTION_CODE_SIGN_IDENTITY}"
+            XCODE_ATTRIBUTE_PROVISIONING_PROFILE_SPECIFIER "${TRITON2MAC_APP_PROFILE_SPECIFIER}"
+            XCODE_ATTRIBUTE_OTHER_CODE_SIGN_FLAGS "--timestamp"
+        )
+    endif()
 
     target_link_libraries(Triton2Mac
         "-framework SwiftUI"

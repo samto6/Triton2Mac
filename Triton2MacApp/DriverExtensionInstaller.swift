@@ -98,7 +98,7 @@ final class DriverExtensionInstaller: NSObject, OSSystemExtensionRequestDelegate
         }
     }
 
-    private let driverIdentifier = "local.triton2mac.driver"
+    private let driverIdentifier = "com.samto6.Triton2Mac.driver"
     private var currentRequest: OSSystemExtensionRequest?
     private var statusHandler: StatusHandler?
     private var requestPhase: RequestPhase?

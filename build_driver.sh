@@ -5,10 +5,17 @@ ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 BUILD_DIR="$ROOT_DIR/build/xcode"
 GENERATED_DIR="$ROOT_DIR/build/generated"
 DRIVERKIT_SDK="$(xcrun --sdk driverkit --show-sdk-path)"
-DEXT_NAME="local.triton2mac.driver.dext"
+DRIVER_BUNDLE_ID="${TRITON2MAC_DRIVER_BUNDLE_ID:-com.samto6.Triton2Mac.driver}"
+DEXT_NAME="${DRIVER_BUNDLE_ID}.dext"
 DEXT_DIR="$BUILD_DIR/Release/$DEXT_NAME"
 ALLOW_ANY_USERCLIENT_ACCESS="${TRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS:-0}"
 DRIVERKIT_DEPLOYMENT_TARGET="${TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET:-22.0}"
+
+if [ "$DRIVER_BUNDLE_ID" != "com.samto6.Triton2Mac.driver" ]; then
+    echo "Custom TRITON2MAC_DRIVER_BUNDLE_ID values are not supported yet." >&2
+    echo "The Info.plist and runtime DriverKit gates still contain fixed com.samto6.Triton2Mac.driver identifiers." >&2
+    exit 1
+fi
 
 echo "╔════════════════════════════════════════════════════════╗"
 echo "║         Building DriverKit Extension via CMake         ║"
@@ -72,7 +79,7 @@ xcrun --sdk driverkit iig \
     --def "$ROOT_DIR/VirtualTritonDriver/VirtualTritonDriver.iig" \
     --header "$GENERATED_DIR/VirtualTritonDriver.h" \
     --impl "$GENERATED_DIR/VirtualTritonDriver.iig.cpp" \
-    --framework-name local.triton2mac.driver \
+    --framework-name "$DRIVER_BUNDLE_ID" \
     --deployment-target "$DRIVERKIT_DEPLOYMENT_TARGET" \
     -- -x c++ -std=c++17 -D__IIG=1 -isysroot "$DRIVERKIT_SDK"
 
@@ -81,9 +88,9 @@ if [ ! -f "$GENERATED_DIR/VirtualTritonDriver.iig.cpp" ]; then
     exit 1
 fi
 
-mkdir -p "$GENERATED_DIR/local.triton2mac.driver"
+mkdir -p "$GENERATED_DIR/$DRIVER_BUNDLE_ID"
 for h in VirtualTritonDriver VirtualTritonDualSenseDevice VirtualTritonUserClient; do
-    cp "$GENERATED_DIR/VirtualTritonDriver.h" "$GENERATED_DIR/local.triton2mac.driver/$h.h"
+    cp "$GENERATED_DIR/VirtualTritonDriver.h" "$GENERATED_DIR/$DRIVER_BUNDLE_ID/$h.h"
 done
 
 echo "Step 1: Regenerating Xcode project..."
@@ -94,6 +101,7 @@ CMAKE_ARGS=(
     -DDRIVER_CF_BUNDLE_VERSION="$DRIVER_CF_BUNDLE_VERSION"
     -DTRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET="$DRIVERKIT_DEPLOYMENT_TARGET"
     -DTRITON2MAC_ALLOW_ANY_USERCLIENT_ACCESS="$ALLOW_ANY_USERCLIENT_ACCESS"
+    -DTRITON2MAC_DRIVER_BUNDLE_ID="$DRIVER_BUNDLE_ID"
 )
 if [ "$SIGN_MODE" = "signed" ]; then
     CMAKE_ARGS+=( -DDEVELOPMENT_TEAM="$DEVELOPMENT_TEAM" )

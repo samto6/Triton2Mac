@@ -122,7 +122,7 @@ static int deviceInterfaceNumber(IOHIDDeviceRef device) {
 }
 
 static os_log_t log_handle(void) {
-    static os_log_t logger = os_log_create("local.triton2mac.daemon", "transport");
+    static os_log_t logger = os_log_create("com.samto6.Triton2Mac.daemon", "transport");
     return logger;
 }
 
@@ -232,7 +232,7 @@ static TritonTransport *gTransportInstance = nil;
 - (instancetype)init {
     if ((self = [super init])) {
         _manager = nullptr;
-        _queue = dispatch_queue_create("local.triton2mac.transport", DISPATCH_QUEUE_SERIAL);
+        _queue = dispatch_queue_create("com.samto6.Triton2Mac.transport", DISPATCH_QUEUE_SERIAL);
     }
     return self;
 }

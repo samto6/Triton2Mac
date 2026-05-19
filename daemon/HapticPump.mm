@@ -164,7 +164,7 @@ void HapticPump_init(TritonTransport *transport, DriverKitClient *driverClient) 
     }
     gHapticTransport = transport;
     gHapticDriverClient = driverClient;
-    gHapticQueue = dispatch_queue_create("local.triton2mac.haptic", DISPATCH_QUEUE_SERIAL);
+    gHapticQueue = dispatch_queue_create("com.samto6.Triton2Mac.haptic", DISPATCH_QUEUE_SERIAL);
 
     gHapticTimer = dispatch_source_create(DISPATCH_SOURCE_TYPE_TIMER, 0, 0, gHapticQueue);
     // 60 Hz interval (~16.67 ms). 2 ms leeway is enough for an I/O

@@ -131,9 +131,9 @@ security find-identity -v -p codesigning
 ### 2. Understand the signing model
 
 DriverKit system extensions must be signed with an Apple Developer Program
-team. Triton2Mac v1.0.0 uses local development bundle identifiers
-(`local.triton2mac.*`) while broader binary distribution waits on production
-DriverKit access.
+team. Triton2Mac uses bundle identifiers under `com.samto6.Triton2Mac.*` and
+ships from source pending Apple's approval of the production DriverKit
+entitlements needed for a notarized binary release.
 
 The default build is the stricter production-style configuration. It signs
 the helper with `com.apple.developer.driverkit.userclient-access`, which
@@ -172,10 +172,10 @@ app after approval.
 Confirm the extension is active:
 
 ```bash
-systemextensionsctl list | grep triton
+systemextensionsctl list | grep Triton2Mac
 ```
 
-You should see `local.triton2mac.driver` marked `[activated enabled]`.
+You should see `com.samto6.Triton2Mac.driver` marked `[activated enabled]`.
 
 ### 5. Connect the controller
 
@@ -223,7 +223,7 @@ tester such as [`ds.daidr.me`](https://ds.daidr.me).
 **An extension upgrade gets stuck after rebuilding.**
 Quit Triton2Mac and check `systemextensionsctl list`. If the old extension is
 stuck in `[terminating for upgrade via delegate]`, find the running process
-with `pgrep -fl triton2mac.driver` and terminate that specific PID, then
+with `pgrep -fl Triton2Mac.driver` and terminate that specific PID, then
 relaunch the app.
 
 **Deactivate says the driver must be synced or a reboot is required.**
@@ -239,8 +239,11 @@ will complete after reboot, reboot, relaunch Triton2Mac, and click
 - Bluetooth LE transport is not implemented.
 - Trackpads currently surface raw X/Y and touch state only.
 - Paddle re-binding is not implemented.
-- This release uses local development bundle identifiers. See
-  [Install](#install) for signing details.
+- DriverKit entitlements are pending Apple approval. Until they are granted,
+  builds are signed with an Apple Development certificate and require a paid
+  Apple Developer Program membership to compile. A notarized binary release
+  ships once the production entitlements are approved. See [Install](#install)
+  for signing details.
 
 Likely future areas include Bluetooth LE transport, notarized binary
 distribution, configurable trackpads, paddle bindings, per-app profiles, and
@@ -252,8 +255,8 @@ Triton2Mac has three pieces:
 
 - `triton2mac`, a user-space daemon that reads Steam Controller HID reports,
   decodes controller state, and forwards rumble commands.
-- `local.triton2mac.driver`, a DriverKit system extension that publishes a
-  virtual DualSense-compatible HID gamepad.
+- `com.samto6.Triton2Mac.driver`, a DriverKit system extension that publishes
+  a virtual DualSense-compatible HID gamepad.
 - `Triton2Mac.app`, a SwiftUI app that manages the daemon, installs the
   extension, and shows live controller telemetry.
 

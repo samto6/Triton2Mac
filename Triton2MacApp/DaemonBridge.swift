@@ -70,7 +70,7 @@ class DaemonBridge: ObservableObject {
     @Published var stateRevision: UInt64 = 0
     // Background queue that owns parsing, file tailing, and throttling.
     // Nothing on this queue touches @Published state directly.
-    private let ingestQueue = DispatchQueue(label: "local.triton2mac.ingest", qos: .userInitiated)
+    private let ingestQueue = DispatchQueue(label: "com.samto6.Triton2Mac.ingest", qos: .userInitiated)
 
     private var daemonProcess: Process?
     private var daemonApplication: NSRunningApplication?
@@ -161,7 +161,7 @@ class DaemonBridge: ObservableObject {
             try FileManager.default.removeItem(at: url)
         }
         guard FileManager.default.createFile(atPath: url.path, contents: Data(), attributes: attributes) else {
-            throw NSError(domain: "local.triton2mac.ipc",
+            throw NSError(domain: "com.samto6.Triton2Mac.ipc",
                           code: 1,
                           userInfo: [NSLocalizedDescriptionKey: "Could not create \(url.path)"])
         }
@@ -188,7 +188,7 @@ class DaemonBridge: ObservableObject {
         }
 
         // Belt-and-braces: kill any stragglers before starting a fresh daemon.
-        for app in NSRunningApplication.runningApplications(withBundleIdentifier: "local.triton2mac.daemon") {
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: "com.samto6.Triton2Mac.daemon") {
             Darwin.kill(app.processIdentifier, SIGKILL)
         }
 
@@ -757,6 +757,7 @@ class DaemonBridge: ObservableObject {
             .appendingPathComponent("SystemExtensions")
 
         let candidates = [
+            extensionsDir.appendingPathComponent("com.samto6.Triton2Mac.driver.dext"),
             extensionsDir.appendingPathComponent("local.triton2mac.driver.dext"),
             extensionsDir.appendingPathComponent("VirtualTritonDriver.dext")
         ]
@@ -770,11 +771,9 @@ class DaemonBridge: ObservableObject {
         guard !isDriverRequestInProgress else { return }
 
         // Apple requires the dext filename, CFBundleExecutable, and
-        // CFBundleIdentifier to all agree. Our build pipeline now names the
-        // bundle after the identifier (local.triton2mac.driver.dext). We
-        // still fall back to the old "VirtualTritonDriver.dext" path for
-        // .apps produced by pre-rename builds that someone might have
-        // hanging around, but new builds will resolve the first URL.
+        // CFBundleIdentifier to all agree. The build pipeline names the
+        // bundle after the identifier. Older fallbacks resolve apps
+        // produced by pre-rename builds; new builds match the first URL.
         guard let embeddedDextURL = embeddedDriverExtensionURL() else {
             let msg = "Driver extension is missing from Contents/Library/SystemExtensions."
             driverInstallStatus = msg
