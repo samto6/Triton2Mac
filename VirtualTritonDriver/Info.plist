@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  VirtualTritonDriver Info.plist
+  ──────────────────────────────
+  Static Info.plist for the DriverKit extension target. Xcode's
+  INFOPLIST_KEY_* / GENERATE_INFOPLIST_FILE mechanism only handles
+  scalar string values, so the nested IOKitPersonalities dict has to
+  live here. Xcode still merges in the platform-specific DT* keys,
+  OSMinimumDriverKitVersion, and CFBundleSupportedPlatforms at build
+  time.
+
+  Personality layout mirrors the Karabiner-DriverKit-VirtualHIDDevice
+  pattern (also used by JoyCon2Mac): the root IOService matches against
+  IOUserResources (no real hardware needed as a provider) and a user
+  client (VirtualTritonUserClient) instantiates the actual HID device
+  nubs dynamically via IOService::Create() from the
+  UserClientProperties / *DeviceProperties sub-dictionaries when the
+  daemon opens the connection.
+
+  The Create() call expects the sub-personality names to match exactly
+  what VirtualTritonDriver.cpp / VirtualTritonUserClient.cpp look up:
+
+    Create(this, "UserClientProperties", ...)
+    Create(this, "DualSenseDeviceProperties", ...)
+-->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+
+    <key>CFBundleExecutable</key>
+    <string>local.triton2mac.driver</string>
+
+    <key>CFBundleIdentifier</key>
+    <string>local.triton2mac.driver</string>
+
+    <!--
+      CFBundleIdentifierKernel tells kernelmanagerd which kernel KPI
+      the dext binds to. Without it the loader treats the bundle as a
+      codeless kext and the DEXT process never launches even when
+      activation succeeds.
+    -->
+    <key>CFBundleIdentifierKernel</key>
+    <string>com.apple.kpi.iokit</string>
+
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+
+    <key>CFBundleName</key>
+    <string>local.triton2mac.driver</string>
+
+    <key>CFBundlePackageType</key>
+    <string>DEXT</string>
+
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+
+    <!--
+      Shown verbatim in the System Settings approval prompt. Required
+      for the driver_extension category on macOS 15+ or sysextd
+      rejects activation.
+    -->
+    <key>OSBundleUsageDescription</key>
+    <string>Triton2Mac Virtual HID Driver — exposes the Steam Controller (2026) as a system DualSense gamepad.</string>
+
+    <key>IOKitPersonalities</key>
+    <dict>
+        <key>VirtualTritonDriver</key>
+        <dict>
+            <key>CFBundleIdentifier</key>
+            <string>local.triton2mac.driver</string>
+
+            <key>CFBundleIdentifierKernel</key>
+            <string>com.apple.kpi.iokit</string>
+
+            <!--
+              IOUserService + IOUserResources: the root service has no
+              real provider hardware; it just registers with IOKit so
+              user-space clients can open it (and have it dynamically
+              spawn HID device nubs from the *DeviceProperties dicts
+              below via IOService::Create()).
+            -->
+            <key>IOClass</key>
+            <string>IOUserService</string>
+            <key>IOMatchCategory</key>
+            <string>VirtualTritonDriver</string>
+            <key>IOProviderClass</key>
+            <string>IOUserResources</string>
+            <key>IOResourceMatch</key>
+            <string>IOKit</string>
+            <key>IOUserClass</key>
+            <string>VirtualTritonDriver</string>
+            <key>IOUserServerName</key>
+            <string>local.triton2mac.driver</string>
+
+            <!-- Placeholder USB matching fields — unused for our IOUserResources match -->
+            <key>bConfigurationValue</key>
+            <integer>1</integer>
+            <key>bInterfaceNumber</key>
+            <integer>0</integer>
+            <key>idProduct</key>
+            <integer>8192</integer>
+            <key>idVendor</key>
+            <integer>1363</integer>
+
+            <!--
+              UserClientProperties — created by VirtualTritonDriver::
+              NewUserClient_Impl when the daemon calls IOServiceOpen.
+              The user client then dynamically spawns the HID device
+              nubs below by name.
+            -->
+            <key>UserClientProperties</key>
+            <dict>
+                <key>IOClass</key>
+                <string>IOUserUserClient</string>
+                <key>IOUserClass</key>
+                <string>VirtualTritonUserClient</string>
+
+                <!--
+                  The DualSense HID nub. AppleUserHIDDevice is the
+                  kernel-side half of an IOUserHIDDevice subclass; our
+                  DEXT-side subclass VirtualTritonDualSenseDevice provides
+                  the descriptor + report dispatch.
+                -->
+                <key>DualSenseDeviceProperties</key>
+                <dict>
+                    <key>IOClass</key>
+                    <string>AppleUserHIDDevice</string>
+                    <key>IOUserClass</key>
+                    <string>VirtualTritonDualSenseDevice</string>
+                </dict>
+            </dict>
+        </dict>
+    </dict>
+</dict>
+</plist>

@@ -1,0 +1,107 @@
+#ifndef VirtualTritonDriver_h
+#define VirtualTritonDriver_h
+
+#include <Availability.h>
+#include <HIDDriverKit/IOUserHIDDevice.iig>
+#include <DriverKit/IOService.iig>
+#include <DriverKit/IOUserClient.iig>
+
+// Struct passed from user-space (daemon) to kernel-space (dext) via
+// IOConnectCallStructMethod. Layout MUST stay byte-for-byte identical
+// to the daemon-side copy in daemon/DriverKitClient.h — the IPC is a
+// raw memcpy across the boundary.
+struct TritonReportData {
+    uint32_t buttons;
+    uint8_t dpad;
+    int16_t stickLX;
+    int16_t stickLY;
+    int16_t stickRX;
+    int16_t stickRY;
+    uint8_t triggerL;
+    uint8_t triggerR;
+    // IMU values pre-remapped into DualSense axis convention by the daemon.
+    int16_t gyroX;
+    int16_t gyroY;
+    int16_t gyroZ;
+    int16_t accelX;
+    int16_t accelY;
+    int16_t accelZ;
+};
+
+struct TritonHapticReportData {
+    uint8_t lowFrequency;
+    uint8_t highFrequency;
+    uint8_t active;
+    uint8_t reserved;
+    uint32_t sequence;
+};
+
+// ---------------------------------------------------------------------------
+// Root IOService
+// ---------------------------------------------------------------------------
+//
+// Matches against IOUserResources (the DriverKit equivalent of IOResources in
+// the kernel) so it can load on any Mac without needing real hardware as a
+// provider. Does NOT publish an HID device by itself — its only job is to
+// hand out a VirtualTritonUserClient, which in turn instantiates the HID
+// device dynamically via IOService::Create(). This is the Karabiner pattern
+// documented in their DriverKit-VirtualHIDDevice repo, the verified working
+// reference for virtual HID dexts on modern macOS.
+class VirtualTritonDriver : public IOService
+{
+public:
+    virtual bool init() override;
+    virtual void free() override;
+
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+    virtual kern_return_t NewUserClient(uint32_t type, IOUserClient ** userClient) override;
+};
+
+// ---------------------------------------------------------------------------
+// Virtual DualSense HID Device (created dynamically from the UserClient)
+// ---------------------------------------------------------------------------
+//
+// Subclasses IOUserHIDDevice and is instantiated when the daemon opens a
+// user client. Publishes a Sony-shaped DualSense so macOS's
+// anti-virtual-HID-gamepad filter admits it into full GCController
+// membership.
+class VirtualTritonDualSenseDevice : public IOUserHIDDevice
+{
+public:
+    virtual bool init() override;
+    virtual void free() override;
+
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+
+    virtual OSDictionary * newDeviceDescription() override;
+    virtual OSData * newReportDescriptor() override;
+
+    virtual kern_return_t setReport(IOMemoryDescriptor * report, IOHIDReportType reportType, IOOptionBits options, uint32_t completionTimeout, OSAction * action) override;
+    virtual kern_return_t getReport(IOMemoryDescriptor * report, IOHIDReportType reportType, IOOptionBits options, uint32_t completionTimeout, OSAction * action) override;
+
+    kern_return_t dispatchDualSenseReport(TritonReportData reportData) LOCALONLY;
+};
+
+// ---------------------------------------------------------------------------
+// User client
+// ---------------------------------------------------------------------------
+class VirtualTritonUserClient : public IOUserClient
+{
+public:
+    virtual bool init() override;
+    virtual void free() override;
+
+    virtual kern_return_t Start(IOService * provider) override;
+    virtual kern_return_t Stop(IOService * provider) override;
+
+    virtual kern_return_t ExternalMethod(
+        uint64_t selector,
+        IOUserClientMethodArguments * arguments,
+        const IOUserClientMethodDispatch * dispatch,
+        OSObject * target,
+        void * reference) override;
+};
+
+#endif /* VirtualTritonDriver_h */

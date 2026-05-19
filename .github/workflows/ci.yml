@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  daemon-and-decoder:
+    runs-on: macos-26
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Build and run decoder tests
+        run: |
+          tools/decodertest/build.sh
+          tools/decodertest/decodertest
+
+      - name: Build and run transport matcher tests
+        run: |
+          tools/transporttest/build.sh
+          tools/transporttest/transporttest
+
+      - name: Configure daemon
+        run: cmake -S . -B build/ci-daemon -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build daemon
+        run: cmake --build build/ci-daemon --target triton2mac --config Release --parallel 3
+
+  xcode-driverkit-build:
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.4.app/Contents/Developer
+      TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET: "22.0"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Verify toolchain
+        run: |
+          xcodebuild -version
+          XCODE_VERSION="$(xcodebuild -version | awk '/^Xcode / { print $2; exit }')"
+          case "$XCODE_VERSION" in
+            26|26.*) ;;
+            *)
+              echo "Expected Xcode 26.x, got ${XCODE_VERSION:-unknown}"
+              exit 1
+              ;;
+          esac
+
+          DRIVERKIT_SDK="$(xcrun --sdk driverkit --show-sdk-path)"
+          echo "$DRIVERKIT_SDK"
+          case "$DRIVERKIT_SDK" in
+            *DriverKit25*.sdk) ;;
+            *)
+              echo "Expected DriverKit25.x.sdk, got $DRIVERKIT_SDK"
+              exit 1
+              ;;
+          esac
+
+      - name: Generate DriverKit IIG sources
+        run: |
+          DRIVERKIT_SDK="$(xcrun --sdk driverkit --show-sdk-path)"
+          mkdir -p build/generated
+          xcrun --sdk driverkit iig \
+            --def VirtualTritonDriver/VirtualTritonDriver.iig \
+            --header build/generated/VirtualTritonDriver.h \
+            --impl build/generated/VirtualTritonDriver.iig.cpp \
+            --framework-name local.triton2mac.driver \
+            --deployment-target "$TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET" \
+            -- -x c++ -std=c++17 -D__IIG=1 -isysroot "$DRIVERKIT_SDK"
+          test -f build/generated/VirtualTritonDriver.iig.cpp
+          mkdir -p build/generated/local.triton2mac.driver
+          for h in VirtualTritonDriver VirtualTritonDualSenseDevice VirtualTritonUserClient; do
+            cp build/generated/VirtualTritonDriver.h "build/generated/local.triton2mac.driver/$h.h"
+          done
+
+      - name: Configure Xcode project
+        run: cmake -S . -B build/ci-xcode -G Xcode -DDRIVER_CF_BUNDLE_VERSION=1 -DTRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET="$TRITON2MAC_DRIVERKIT_DEPLOYMENT_TARGET"
+
+      - name: Build DriverKit extension
+        run: |
+          xcodebuild \
+            -project build/ci-xcode/Triton2Mac.xcodeproj \
+            -target VirtualTritonDriver \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Build daemon helper app
+        run: |
+          xcodebuild \
+            -project build/ci-xcode/Triton2Mac.xcodeproj \
+            -target Triton2MacDaemon \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Build SwiftUI app
+        run: |
+          xcodebuild \
+            -project build/ci-xcode/Triton2Mac.xcodeproj \
+            -target Triton2Mac \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build

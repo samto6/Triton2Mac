@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key>
+    <string>en</string>
+    <key>CFBundleExecutable</key>
+    <string>triton2mac</string>
+    <key>CFBundleIdentifier</key>
+    <string>local.triton2mac.daemon</string>
+    <key>CFBundleInfoDictionaryVersion</key>
+    <string>6.0</string>
+    <key>CFBundleName</key>
+    <string>Triton2MacDaemon</string>
+    <key>CFBundlePackageType</key>
+    <string>APPL</string>
+    <key>CFBundleShortVersionString</key>
+    <string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key>
+    <string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>LSBackgroundOnly</key>
+    <true/>
+    <key>LSMinimumSystemVersion</key>
+    <string>13.0</string>
+    <key>NSInputMonitoringUsageDescription</key>
+    <string>Triton2MacDaemon reads HID reports from the Steam Controller (2026) and its 2.4GHz Puck dongle. The Puck's per-controller-slot HID interfaces are mouse-class collections that macOS protects behind Input Monitoring; permission is needed to open them and disable the controller's firmware-level keyboard/mouse emulation.</string>
+</dict>
+</plist>

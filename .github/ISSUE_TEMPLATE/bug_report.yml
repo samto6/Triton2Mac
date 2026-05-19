@@ -1,0 +1,69 @@
+name: Bug report
+description: Report a reproducible Triton2Mac problem.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What happened, and what did you expect instead?
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      placeholder: "Example: macOS 26.0"
+    validations:
+      required: true
+  - type: input
+    id: connection
+    attributes:
+      label: Controller connection
+      placeholder: "USB or 2.4 GHz Puck"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Triton2Mac version or commit
+      placeholder: "Example: v1.0.0 or git commit SHA"
+    validations:
+      required: true
+  - type: input
+    id: app_context
+    attributes:
+      label: Where the problem appears
+      placeholder: "Example: Steam, browser Gamepad API, SDL3, GameController app, or Triton2Mac UI"
+    validations:
+      required: true
+  - type: input
+    id: extension_status
+    attributes:
+      label: System extension status
+      placeholder: "Example: local.triton2mac.driver is [activated enabled]"
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Install and approve the driver extension
+        2. Start Triton2Mac
+        3. Connect the controller
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs
+      description: >
+        Paste only relevant lines from
+        ~/Library/Logs/Triton2Mac/triton2macd.log. Do not post raw HID dumps,
+        full diagnostic bundles, device IDs, serial numbers, pairing
+        identifiers, or private logs publicly.
+      render: text
+    validations:
+      required: false
